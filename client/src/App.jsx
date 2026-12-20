@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
-import { Routes, Route, Navigate, Link, useNavigate } from "react-router-dom";
+import { Routes, Route, Navigate, NavLink, useNavigate } from "react-router-dom";
 import { api } from "./api.js";
 import { Ctx } from "./ctx.js";
+import { gradient } from "./cover.js";
 import Auth from "./pages/Auth.jsx";
 import Home from "./pages/Home.jsx";
 import Album from "./pages/Album.jsx";
@@ -13,7 +14,6 @@ export default function App() {
   const [track, setTrack] = useState(null);
   const nav = useNavigate();
 
-  // restore the session from the cookie on page refresh
   useEffect(() => {
     api("/auth/me")
       .then((d) => setUser(d.user))
@@ -33,33 +33,52 @@ export default function App() {
   const guard = (el, role) =>
     !user ? <Navigate to="/login" replace /> : role && user.role !== role ? <Navigate to="/" replace /> : el;
 
+  const routes = (
+    <Routes>
+      <Route path="/login" element={user ? <Navigate to="/" replace /> : <Auth mode="login" />} />
+      <Route path="/register" element={user ? <Navigate to="/" replace /> : <Auth mode="register" />} />
+      <Route path="/" element={guard(<Home />)} />
+      <Route path="/albums/:id" element={guard(<Album />)} />
+      <Route path="/artist" element={guard(<Artist />, "artist")} />
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
+  );
+
   return (
     <Ctx.Provider value={{ user, setUser, track, setTrack }}>
-      {user && (
-        <header>
-          <Link to="/" className="logo">♫ Spotify Clone</Link>
-          <nav>
-            {user.role === "artist" && <Link to="/artist">Artist Studio</Link>}
-            <span className="muted">{user.username} ({user.role})</span>
-            <button onClick={logout}>Logout</button>
-          </nav>
-        </header>
-      )}
-      <main>
-        <Routes>
-          <Route path="/login" element={user ? <Navigate to="/" replace /> : <Auth mode="login" />} />
-          <Route path="/register" element={user ? <Navigate to="/" replace /> : <Auth mode="register" />} />
-          <Route path="/" element={guard(<Home />)} />
-          <Route path="/albums/:id" element={guard(<Album />)} />
-          <Route path="/artist" element={guard(<Artist />, "artist")} />
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
-      </main>
-      {track && (
-        <footer className="player">
-          <strong>{track.title}</strong>
-          <audio key={track._id} src={track.uri} controls autoPlay />
-        </footer>
+      {!user ? (
+        <main className="authpage">{routes}</main>
+      ) : (
+        <div className="shell">
+          <aside className="sidebar">
+            <div className="logo">♫ Spotify Clone</div>
+            <nav>
+              <NavLink to="/" end>🏠 Home</NavLink>
+              {user.role === "artist" && <NavLink to="/artist">🎤 Artist Studio</NavLink>}
+            </nav>
+            <div className="me">
+              <span className="avatar">{user.username[0].toUpperCase()}</span>
+              <div>
+                <strong>{user.username}</strong>
+                <div className="muted">{user.role}</div>
+              </div>
+              <button className="ghost" onClick={logout}>Logout</button>
+            </div>
+          </aside>
+          <main className="content">{routes}</main>
+          {track && (
+            <footer className="player">
+              <div className="now">
+                <div className="cover sm" style={{ background: gradient(track._id) }} />
+                <div>
+                  <strong>{track.title}</strong>
+                  <div className="muted">{track.artist?.username}</div>
+                </div>
+              </div>
+              <audio key={track._id} src={track.uri} controls autoPlay />
+            </footer>
+          )}
+        </div>
       )}
     </Ctx.Provider>
   );

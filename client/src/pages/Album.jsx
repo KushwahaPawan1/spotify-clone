@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { api } from "../api.js";
+import { gradient } from "../cover.js";
 import Songs from "../Songs.jsx";
 
 export default function Album() {
@@ -21,9 +22,14 @@ export default function Album() {
 
   return (
     <>
-      <Link to="/">← Back</Link>
-      <h2>{album.title}</h2>
-      <p className="muted">by {album.artist?.username}</p>
+      <div className="banner" style={{ background: gradient(album._id) }}>
+        <div className="cover lg" style={{ background: gradient(album._id) }} />
+        <div>
+          <span className="muted">Album</span>
+          <h1>{album.title}</h1>
+          <span>{album.artist?.username} · {album.musics.length} songs</span>
+        </div>
+      </div>
       <Songs list={album.musics} />
     </>
   );

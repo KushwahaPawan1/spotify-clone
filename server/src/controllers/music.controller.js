@@ -88,4 +88,17 @@ async function getAlbumById(req, res) {
     return res.status(200).json({ message: "Album fetched successfully", album });
 }
 
-module.exports = { createMusic, createAlbum, getAllMusics, getAllAlbums, getAlbumById };
+async function searchMusics(req, res) {
+    const q = typeof req.query.q === "string" ? req.query.q.trim() : "";
+    if (!q) return res.status(200).json({ message: "Musics fetched successfully", musics: [] });
+
+    const safe = q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const musics = await musicModel
+        .find({ title: { $regex: safe, $options: "i" } })
+        .populate("artist", "username");
+
+    return res.status(200).json({ message: "Musics fetched successfully", musics });
+}
+
+module.exports = { createMusic, createAlbum, getAllMusics, getAllAlbums, getAlbumById, searchMusics };
+
