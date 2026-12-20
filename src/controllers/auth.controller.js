@@ -82,6 +82,19 @@ async function loginUser(req, res){
     })
 }
 
+async function logoutUser(req,res){
+    res.clearCookie("token")
+    res.status(200).json({message:"User logged out successfully"})
+}
+
+async function getMe(req, res) {
+    const user = await userModel.findById(req.user.id).select("username email role");
+    if (!user) return res.status(401).json({ message: "Unauthorized" });
+    return res.status(200).json({
+        user: { id: user._id, username: user.username, email: user.email, role: user.role },
+    });
+}
+
+module.exports = { registerUser, loginUser, logoutUser, getMe };
 
 
-module.exports = {registerUser, loginUser}
