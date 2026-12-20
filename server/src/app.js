@@ -9,9 +9,16 @@ const musicRoutes = require("./routes/music.routes");
 const app = express();
 
 
+
+
 // app.js, routes se pehle
 const cors = require("cors");
-app.use(cors({ origin: "http://localhost:5173", credentials: true }));
+
+app.set("trust proxy", 1);
+app.use(cors({
+    origin: process.env.CLIENT_URL || "http://localhost:5174",
+    credentials: true,
+}));
 
 
 app.use(express.json());
