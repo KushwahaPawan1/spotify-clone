@@ -4,6 +4,3 @@
     { "source": "/(.*)", "destination": "/index.html" }
   ]
 }
-
-
-https://spotify-clone-5xb8.onrender.com
