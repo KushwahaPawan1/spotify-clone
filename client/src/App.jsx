@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Routes, Route, Navigate, NavLink, useNavigate } from "react-router-dom";
 import { api } from "./api.js";
 import { Ctx } from "./ctx.js";
@@ -12,6 +12,9 @@ export default function App() {
   const [user, setUser] = useState(null);
   const [ready, setReady] = useState(false);
   const [track, setTrack] = useState(null);
+  const [queue, setQueue] = useState([]);
+  const [playing, setPlaying] = useState(false);
+  const audioRef = useRef(null);
   const nav = useNavigate();
 
   useEffect(() => {
@@ -21,10 +24,32 @@ export default function App() {
       .finally(() => setReady(true));
   }, []);
 
+  // play a song and remember the list it came from, so next/prev know the order
+  const play = (t, list = [t]) => {
+    setTrack(t);
+    setQueue(list);
+  };
+  const idx = queue.findIndex((m) => m._id === track?._id);
+  const next = () => idx >= 0 && idx < queue.length - 1 && setTrack(queue[idx + 1]);
+  const prev = () => {
+    const a = audioRef.current;
+    if ((a && a.currentTime > 3) || idx <= 0) {
+      if (a) a.currentTime = 0; // restart the song, like Spotify
+    } else {
+      setTrack(queue[idx - 1]);
+    }
+  };
+  const toggle = () => {
+    const a = audioRef.current;
+    if (!a) return;
+    a.paused ? a.play() : a.pause();
+  };
+
   async function logout() {
     await api("/auth/logout", { method: "POST" }).catch(() => {});
     setUser(null);
     setTrack(null);
+    setQueue([]);
     nav("/login");
   }
 
@@ -45,7 +70,7 @@ export default function App() {
   );
 
   return (
-    <Ctx.Provider value={{ user, setUser, track, setTrack }}>
+    <Ctx.Provider value={{ user, setUser, track, setTrack, play }}>
       {!user ? (
         <main className="authpage">{routes}</main>
       ) : (
@@ -75,7 +100,21 @@ export default function App() {
                   <div className="muted">{track.artist?.username}</div>
                 </div>
               </div>
-              <audio key={track._id} src={track.uri} controls autoPlay />
+              <div className="ctrl">
+                <button className="sec" onClick={prev} title="Previous">⏮</button>
+                <button onClick={toggle} title={playing ? "Pause" : "Play"}>{playing ? "⏸" : "▶"}</button>
+                <button className="sec" onClick={next} disabled={idx < 0 || idx >= queue.length - 1} title="Next">⏭</button>
+              </div>
+              <audio
+                ref={audioRef}
+                key={track._id}
+                src={track.uri}
+                controls
+                autoPlay
+                onPlay={() => setPlaying(true)}
+                onPause={() => setPlaying(false)}
+                onEnded={next}
+              />
             </footer>
           )}
         </div>
